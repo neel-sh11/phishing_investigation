@@ -1,5 +1,4 @@
-
-From: Secure Banking Support <security@securebank-example.com>
+From: Secure Banking Support <security@securebank.example.com>
 To: customer@example.com
 Date: Mon, 23 Nov 2026 10:30:00 +0530
 Subject: Urgent: Your Account Has Been Temporarily Restricted
@@ -15,7 +14,7 @@ For your security, your account access has been temporarily restricted.
 To restore access, please verify your account information immediately.
 
 Verification link:
-http://securebank-example.com.verify-account.invalid/login
+http://securebank.example.com.verify-account.invalid/login
 
 Failure to complete verification within 24 hours may result in
 permanent account suspension.
