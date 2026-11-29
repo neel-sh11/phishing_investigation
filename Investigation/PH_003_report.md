@@ -1,103 +1,123 @@
+# PH-003 — Business Invoice Fraud
 
-# PH-003: Business Invoice Fraud
+## 1. Case Summary
 
-## 1. Incident Overview
+| Field | Details |
+|---|---|
+| Case ID | PH-003 |
+| Scenario | Business invoice fraud (Business Email Compromise, BEC) |
+| Evidence type | Simulated BEC attempt |
+| Status | Completed |
+| Severity | High (targets the finance team; success would redirect a payment) |
+| **Verdict** | **SUSPECTED BEC / PAYMENT REDIRECTION FRAUD** |
+| **Confidence** | **High (within simulated evidence)** |
 
-- Case ID: PH-003
-- Scenario: Business Invoice Fraud
-- Investigation Status: In Progress
-- Email Type: Simulated BEC attempt
-- Initial Assessment: Suspicious
+Final confirmation in a live case requires out-of-band verification with the real supplier.
 
-## 2. Initial Email Analysis
+---
 
-- Claimed Sender: Accounts Department
-- Sender Address: accounts@global-supplies.example.invalid
-- Subject: Urgent: Updated Payment Details for Invoice INV-2026-1042
-- Invoice Number: INV-2026-1042
-- Main Lure: Updated supplier banking details
-- Requested Action: Use revised payment instructions
-- Deadline: 24 hours
+## 2. Email Overview
 
-## 3. Initial Findings
+| Item | Details |
+|---|---|
+| Claimed sender | Accounts Department `<accounts@global-supplies.example.invalid>` |
+| Recipient | `finance@company.example` |
+| Date | Wed, 25 Nov 2026 10:00:00 +0530 |
+| Subject | Urgent: Updated Payment Details for Invoice INV-2026-1042 |
+| Invoice reference | INV-2026-1042 |
+| Main lure | Updated supplier banking details |
+| Requested action | Use revised payment instructions |
+| Deadline | 24 hours |
 
-1. Business identity impersonation.
-2. Payment redirection attempt.
-3. Urgency-based social engineering.
-4. Financial manipulation targeting the finance department.
-5. Potential Business Email Compromise (BEC).
+The email contains **no URL and no attachment**, and it does not include any bank details. Analyst assessment: it may be a first-stage message intended to start a conversation, after which the "new" details would be supplied by reply.
 
+---
 
-## 4. Authentication Analysis
+## 3. Header and Authentication Analysis
 
-| Mechanism | Result | Observation |
+### 3.1 Sender identity
+
+| Header | Domain | Matches visible From? |
 |---|---|---|
-| SPF | PASS | external-mail.example.net authenticated |
-| DKIM | PASS | Signature verified for external-mail.example.net |
-| DMARC | FAIL | Authenticated domains do not align with visible From |
+| From | `global-supplies.example.invalid` | — |
+| Return-Path | `external-mail.example.net` | No |
+| Message-ID | `external-mail.example.net` | No |
+| First Received hop | `external-mail.example.net` (192.0.2.80) | No |
 
-### Header Information
+### 3.2 Authentication results
 
-- From Domain: global-supplies.example.invalid
-- Return-Path Domain: external-mail.example.net
-- Message-ID Domain: external-mail.example.net
-- SPF Domain: external-mail.example.net
-- DKIM Domain: external-mail.example.net
+| Mechanism | Result | Authenticated domain | Observation |
+|---|---|---|---|
+| SPF | PASS | `external-mail.example.net` | Sending host authorised for its own domain |
+| DKIM | PASS | `external-mail.example.net` | Valid signature from the same domain |
+| DMARC | FAIL | — | Authenticated domains do not align with the visible From domain |
 
-### Findings
+All results are simulated training evidence. Raw headers: [`PH_003_header.txt`](../evidence/header/PH_003_header.txt).
 
-1. SPF authentication passed.
-2. DKIM authentication passed.
-3. Both authentication domains differ from the visible From domain.
-4. DMARC failed due to domain alignment failure.
+**Caution:** in real BEC, a message can pass DMARC (for example from a compromised genuine mailbox or a lookalike domain the attacker owns). A clean authentication result must never be treated as proof that a payment change is genuine.
 
-Note: All header information and authentication outcomes
-are simulated training evidence.
+---
 
+## 4. Indicators
 
-## 5. Final Investigation Verdict
+| # | Indicator | Strength |
+|---|---|---|
+| 1 | DMARC alignment failure (authenticated domain differs from visible From) | Strong |
+| 2 | Unexpected change to supplier payment instructions | Strong |
+| 3 | 24-hour deadline on an outstanding invoice | Moderate |
+| 4 | Request to act on payment details received by email alone | Moderate |
+| 5 | Message targets the finance team and invites a reply | Moderate |
+| 6 | No bank details supplied (possible first-stage lure) | Moderate (analyst inference) |
 
-Verdict: SUSPECTED BEC / PAYMENT REDIRECTION FRAUD
+Business-process analysis: [`PH_003_payment_analysis.md`](../evidence/PH_003_payment_analysis.md).
 
-Confidence: High (within simulated evidence)
+---
 
-### Supporting Evidence
+## 5. Verdict and Reasoning
 
-1. Supplier identity impersonation.
-2. Unexpected request to change payment instructions.
-3. Urgency-based financial manipulation.
-4. SPF and DKIM passed for a domain different from the visible From domain.
-5. DMARC alignment failure.
+**Verdict: SUSPECTED BEC / PAYMENT REDIRECTION FRAUD. Confidence: High (within simulated evidence).**
 
-### Analyst Conclusion
+A technical indicator (alignment failure) and a business indicator (unexpected payment-detail change under time pressure) agree. The verdict is "suspected" because BEC is confirmed only by checking with the real supplier through a known channel.
 
-The email demonstrates characteristics of a simulated
-Business Email Compromise (BEC) payment-redirection attempt.
+---
 
-The sender requests a change to supplier payment instructions
-without providing independently verifiable authorization.
+## 6. MITRE ATT&CK Mapping (Indicative)
 
-The authentication mismatch adds suspicion but does not
-independently establish malicious intent.
+| Tactic | Technique | ID |
+|---|---|---|
+| Initial Access | Phishing (no link or attachment, so no sub-technique) | T1566 |
+| Defense Evasion | Impersonation | T1656 |
+| Impact | Financial Theft (potential) | T1657 |
 
-The request must be independently verified before
-any payment instructions are changed.
+Confirm IDs against the current ATT&CK release.
 
-All findings are based on simulated training evidence.
+---
 
+## 7. Recommended Actions (If This Were a Live Case)
 
-## 6. Investigation Limitations
+| Phase | Action |
+|---|---|
+| Immediate | Do not change supplier details or pay against the new instructions; place any related payment on hold |
+| Immediate | Contact the supplier using a **previously verified** phone number from the contract or vendor record, not from the email |
+| Immediate | Escalate to the security team and preserve the original message |
+| Follow-up | Search mailboxes for other messages from the same sender or domain; check whether any payment has already been made |
+| If a payment was made | Contact the bank at once to request a recall, and notify management and legal |
+| Prevention | Vendor change procedure with call-back verification and dual approval; awareness training for finance staff |
 
-The sample is simulated and does not contain
-original transport headers or actual authentication results.
+---
 
-## 7. Recommended Mitigation
+## 8. Limitations
 
-1. Do not process payment changes based solely on email.
-2. Verify updated bank details through a trusted contact channel.
-3. Require dual authorization for supplier payment changes.
-4. Notify the finance department and security team.
-5. Preserve the original email and associated evidence.
-6. Review recent transactions for unauthorized transfers.
-7. Establish supplier verification procedures.
+- Evidence is simulated.
+- The From domain is a reserved `.invalid` name, so no real DMARC policy was queried.
+- No supplier verification was possible in the simulation.
 
+---
+
+## 9. Evidence Index
+
+- Sample: [`PH_003_business_invoice_fraud.eml`](../Sample/PH_003_business_invoice_fraud.eml)
+- Headers: [`PH_003_header.txt`](../evidence/header/PH_003_header.txt)
+- Payment analysis: [`PH_003_payment_analysis.md`](../evidence/PH_003_payment_analysis.md)
+- IOCs: [`PH_003_IOCs.md`](../evidence/PH_003_IOCs.md)
+- Method: [`methodologies.md`](../evidence/methodologies.md)
