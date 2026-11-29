@@ -1,93 +1,117 @@
+# PH-002 — Delivery Notification Fraud
 
-# PH-002: Delivery Notification Fraud
+## 1. Case Summary
 
-## 1. Incident Overview
+| Field | Details |
+|---|---|
+| Case ID | PH-002 |
+| Scenario | Delivery notification fraud (redelivery fee scam) |
+| Evidence type | Simulated phishing email |
+| Status | Completed |
+| Severity | Medium (no user interaction recorded; a fee payment page could capture card details) |
+| **Verdict** | **PHISHING** |
+| **Confidence** | **High (within simulated evidence)** |
 
-- Case ID: PH-002
-- Scenario: Delivery Notification Fraud
-- Investigation Status: Completed
-- Email Type: Simulated phishing email
-- Initial Assessment: Suspicious
+---
 
-## 2. Initial Email Analysis
+## 2. Email Overview
 
-- Claimed Sender: Parcel Delivery Support
-- Sender Address: support@parcel-notification.example.invalid
-- Subject: Delivery Attempt Failed - Action Required
-- Main Lure: Failed parcel delivery
-- Requested Action: Confirm address and pay redelivery fee
-- Deadline: 12 hours
+| Item | Details |
+|---|---|
+| Claimed sender | Parcel Delivery Support `<support@parcel-notification.example.invalid>` |
+| Recipient | `customer@example.com` |
+| Date | Wed, 25 Nov 2026 09:15:00 +0530 |
+| Subject | Delivery Attempt Failed - Action Required |
+| Main lure | Failed parcel delivery (incomplete address) |
+| Requested action | Confirm address and pay a redelivery processing fee |
+| Deadline | 12 hours, with a threat that the parcel is returned |
 
-## 3. Initial Findings
+---
 
-1. Delivery service impersonation.
-2. Urgency-based social engineering.
-3. Fear of parcel return.
-4. Unexpected redelivery payment request.
-5. Suspicious delivery-related URL.
-## 4. Authentication Analysis
+## 3. Header and Authentication Analysis
 
-| Mechanism | Result | Observation |
+### 3.1 Sender identity
+
+| Header | Domain | Matches visible From? |
 |---|---|---|
-| SPF | PASS | bulk-mail.example.net authenticated |
-| DKIM | PASS | Signature verified for bulk-mail.example.net |
-| DMARC | FAIL | Authenticated domains do not align with visible From |
+| From | `parcel-notification.example.invalid` | — |
+| Return-Path | `bulk-mail.example.net` | No |
+| Message-ID | `bulk-mail.example.net` | No |
+| First Received hop | `bulk-mail.example.net` (198.51.100.25) | No |
 
-### Header Information
+### 3.2 Authentication results
 
-- From Domain: parcel-notification.example.invalid
-- Return-Path Domain: bulk-mail.example.net
-- Message-ID Domain: bulk-mail.example.net
-- SPF Domain: bulk-mail.example.net
-- DKIM Domain: bulk-mail.example.net
+| Mechanism | Result | Authenticated domain | Observation |
+|---|---|---|---|
+| SPF | PASS | `bulk-mail.example.net` | The sending host is authorised for its own domain |
+| DKIM | PASS | `bulk-mail.example.net` | Valid signature from the same bulk-mail domain |
+| DMARC | FAIL | — | Both authenticated domains differ from the visible From domain (alignment failure) |
 
-### Findings
+**Why this matters:** SPF and DKIM passed, yet the email is still untrustworthy. The sender authenticated *its own* domain, not the delivery brand shown to the reader. DMARC alignment catches this.
 
-1. SPF authentication passed.
-2. DKIM authentication passed.
-3. Both authenticated domains differ from the visible From domain.
-4. DMARC failed due to alignment failure.
+All results are simulated training evidence. Raw headers: [`PH_002_header.txt`](../evidence/header/PH_002_header.txt).
 
-Note: All authentication results are simulated training evidence.
+---
 
-## 5. Final Investigation Verdict
+## 4. Indicators
 
-Verdict: PHISHING
+| # | Indicator | Strength |
+|---|---|---|
+| 1 | DMARC alignment failure despite SPF and DKIM pass | Strong |
+| 2 | Unexpected request to pay a redelivery fee | Strong |
+| 3 | Sender domain (`parcel-notification`) and link domain (`parcel-redelivery`) differ | Moderate |
+| 4 | No carrier name, tracking number or order details | Moderate |
+| 5 | 12-hour deadline and fear of parcel return | Moderate |
+| 6 | HTTPS link on an unrelated hostname | Weak (HTTPS does not prove legitimacy) |
+| 7 | Generic greeting ("Dear Customer") | Weak |
 
-Confidence: High (within simulated evidence)
+URL details: [`PH_002_url_analysis.md`](../evidence/url_analysis/PH_002_url_analysis.md).
 
-### Supporting Evidence
+---
 
-1. Delivery service impersonation.
-2. Urgency-based social engineering.
-3. Unexpected redelivery fee request.
-4. SPF passed but DMARC alignment failed.
-5. Suspicious hostname and payment-related URL path.
-6. Request for personal and financial information.
+## 5. Verdict and Reasoning
 
-### Analyst Conclusion
+**Verdict: PHISHING. Confidence: High (within simulated evidence).**
 
-The email exhibits characteristics of a simulated
-delivery notification phishing attempt.
+The email impersonates a delivery service, creates time pressure and asks for a payment through a link on an unrelated domain, with no tracking details. The authentication result shows the sending infrastructure is not the claimed brand.
 
-The combination of deceptive email content, sender
-identity mismatch and suspicious URL supports the
-phishing verdict.
+---
 
-All findings are based on simulated training evidence.
+## 6. MITRE ATT&CK Mapping (Indicative)
 
-## 6. Investigation Limitations
+| Tactic | Technique | ID |
+|---|---|---|
+| Initial Access | Phishing: Spearphishing Link | T1566.002 |
+| Defense Evasion | Impersonation | T1656 |
 
-The sample is simulated and does not contain
-original transport headers or actual authentication results.
+Confirm IDs against the current ATT&CK release.
 
-## 7. Recommended Mitigation
+---
 
-1. Do not interact with the suspicious URL.
-2. Do not submit personal or payment information.
-3. Report the email to the organization's security team.
-4. Quarantine similar messages.
-5. Investigate other recipients who received the email.
-6. Monitor for related sender and hostname indicators.
-7. Educate users about fake delivery notifications.
+## 7. Recommended Actions (If This Were a Live Case)
 
+| Phase | Action |
+|---|---|
+| Immediate | Do not open the link or pay the fee; quarantine and remove the message |
+| Immediate | Block the link domain and sender at the gateway and proxy (live indicators only) |
+| If the fee was paid or card data entered | Contact the card issuer, request a block or reissue, and monitor statements |
+| Follow-up | Verify any real parcel through the carrier's official website using the tracking number from the retailer |
+| Prevention | Awareness on delivery scams; gateway rules that flag DMARC failures from delivery-themed senders |
+
+---
+
+## 8. Limitations
+
+- Evidence is simulated.
+- The From domain is a reserved `.invalid` name, so no real DMARC policy could be queried.
+- No live website, DNS, redirect chain or reputation check was performed.
+
+---
+
+## 9. Evidence Index
+
+- Sample: [`PH_002_delivery_notification.eml`](../Sample/PH_002_delivery_notification.eml)
+- Headers: [`PH_002_header.txt`](../evidence/header/PH_002_header.txt)
+- URL analysis: [`PH_002_url_analysis.md`](../evidence/url_analysis/PH_002_url_analysis.md)
+- IOCs: [`PH_002_IOCs.md`](../evidence/PH_002_IOCs.md)
+- Method: [`methodologies.md`](../evidence/methodologies.md)
